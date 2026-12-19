@@ -9,3 +9,4 @@ DOI: [10.5281/zenodo.25418501](https://doi.org/10.5281/zenodo.25418501)
 ## Support
 
 If this work is useful to you, you can sponsor it via GitHub Sponsors: https://github.com/sponsors/Paulakinpelu
+#OpenSource #GitHubSponsors #OpenData #ElectionMonitoring #Nigeria #ArtificialIntelligence #MachineLearning #DataScience #ExplainableAI #FundOpenSource
