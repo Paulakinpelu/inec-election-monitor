@@ -13,7 +13,7 @@ td,th{border:1px solid #ccc;padding:.45rem;text-align:left;font-size:.93rem}
 .bar-row{display:grid;grid-template-columns:170px 1fr 110px;gap:.5rem;align-items:center;margin:.35rem 0;font-size:.9rem}
 .bar-track{background:#e7ede9;border-radius:5px;height:18px}.bar{height:18px;border-radius:5px;background:#16794c}
 small{color:#52665b}h2{margin-top:2rem;border-bottom:2px solid #16794c;padding-bottom:.3rem}
-.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 .3rem 0 .8rem}
+.stack{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:.4rem 0}.stack div{height:100%}.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 .3rem 0 .8rem}
 </style>
 <h1>INEC Results Calculator, Integrity Monitor &amp; Election Analytics</h1>
 <p class=warn><strong>Provisional only (present election).</strong> Calculated solely from
@@ -72,6 +72,23 @@ function line(el,labels,series,unit='%'){
   s.values.forEach((v,i)=>svg+=`<circle cx=${X(i)} cy=${Y(v)} r=4 fill=${COLOURS[si%8]}><title>${s.label} ${labels[i]}: ${fmt(v)}${unit}</title></circle>`);});
  el.innerHTML=svg+'</svg>'+series.map((s,i)=>`<span class=legend><span style="background:${COLOURS[i%8]}"></span>${s.label}</span>`).join('');
 }
+
+function grouped(el,labels,series,unit=''){
+ const W=520,H=260,P=46,all=series.flatMap(s=>s.values.filter(v=>v!=null)),mx=(Math.max(...all)*1.15)||1,mn=Math.min(0,Math.min(...all)*1.15);
+ const gw=(W-2*P)/labels.length,bw=gw/(series.length+1),Y=v=>H-P-(v-mn)/(mx-mn)*(H-2*P);
+ let svg=`<svg viewBox="0 0 ${W} ${H}" width=100% role=img>`;
+ for(let g=0;g<=4;g++){const v=mn+(mx-mn)*g/4,y=Y(v);
+  svg+=`<line x1=${P} y1=${y} x2=${W-P} y2=${y} stroke=#e7ede9/><text x=2 y=${y+4} font-size=11>${v.toFixed(0)}${unit}</text>`;}
+ labels.forEach((l,i)=>{svg+=`<text x=${P+i*gw+gw/2-14} y=${H-12} font-size=12>${l}</text>`;
+  series.forEach((sr,si)=>{const v=sr.values[i];if(v==null)return;
+   svg+=`<rect x=${P+i*gw+bw*(si+.5)} y=${Math.min(Y(v),Y(0))} width=${bw*.85} height=${Math.abs(Y(0)-Y(v))} fill=${COLOURS[si%8]}><title>${sr.label} ${l}: ${fmt(v)}${unit}</title></rect>`;});});
+ el.innerHTML=svg+'</svg>'+series.map((sr,i)=>`<span class=legend><span style="background:${COLOURS[i%8]}"></span>${sr.label}</span>`).join('');
+}
+function stacked100(el,rows){
+ el.innerHTML=rows.map(r=>`<p style="margin:.6rem 0 .1rem"><strong>${r.label}</strong></p>
+  <div class=stack>${r.parts.map((pt,i)=>`<div style="width:${pt.value}%;background:${COLOURS[i%8]}" title="${pt.label}: ${pt.value}%"></div>`).join('')}</div>
+  <small>${r.parts.map(pt=>`${pt.label} ${pt.value}%`).join(' · ')}</small>`).join('');
+}
 async function load(){
  const q=new URLSearchParams({office:office.value});
  if(expected.value)q.set('expected_pus',expected.value);
@@ -112,20 +129,36 @@ async function load(){
  alerts.textContent=al.length?JSON.stringify(al,null,2):'No alerts on current data.';
 }
 async function loadHistory(){
- const h={"source": "INEC-declared national collation totals (2015, 2019, 2023), cross-checked 2026-12-19; historical comparison only.", "elections": [{"year": 2015, "date": "2015-03-28", "office": "presidential", "registered_voters": 67422005, "accredited_voters": 31746490, "votes_cast": 29432083, "valid_votes": 28587564, "rejected_votes": 844519, "candidates": [{"candidate": "Muhammadu Buhari", "party": "APC", "votes": 15424921, "states_won": 21, "declared_winner": true, "share_percent": 53.96}, {"candidate": "Goodluck Jonathan", "party": "PDP", "votes": 12853162, "states_won": 15, "fct_won": true, "share_percent": 44.96}, {"candidate": "Others", "party": "\u2014", "votes": 309481, "share_percent": 1.08}], "turnout_percent_of_registered": 43.65, "accreditation_percent_of_registered": 47.09, "rejected_percent_of_cast": 2.87, "winner": "Muhammadu Buhari", "winner_party": "APC", "winner_share_percent": 53.96, "winner_votes_percent_of_registered": 22.88, "margin_votes": 2571759, "margin_points": 9.0, "top_two_share_percent": 98.92}, {"year": 2019, "date": "2019-02-23", "office": "presidential", "registered_voters": 82344107, "accredited_voters": 29364209, "votes_cast": 28614190, "valid_votes": 27324583, "rejected_votes": 1289607, "candidates": [{"candidate": "Muhammadu Buhari", "party": "APC", "votes": 15191847, "states_won": 19, "declared_winner": true, "share_percent": 55.6}, {"candidate": "Atiku Abubakar", "party": "PDP", "votes": 11262978, "states_won": 17, "fct_won": true, "share_percent": 41.22}, {"candidate": "Others", "party": "\u2014", "votes": 869758, "share_percent": 3.18}], "turnout_percent_of_registered": 34.75, "accreditation_percent_of_registered": 35.66, "rejected_percent_of_cast": 4.51, "winner": "Muhammadu Buhari", "winner_party": "APC", "winner_share_percent": 55.6, "winner_votes_percent_of_registered": 18.45, "margin_votes": 3928869, "margin_points": 14.38, "top_two_share_percent": 96.82}, {"year": 2023, "date": "2023-02-25", "office": "presidential", "registered_voters": 93469008, "accredited_voters": 25286616, "votes_cast": 24965218, "valid_votes": 24025940, "rejected_votes": 939278, "candidates": [{"candidate": "Bola Tinubu", "party": "APC", "votes": 8794726, "states_won": 12, "states_at_25_percent": 30, "declared_winner": true, "share_percent": 36.61}, {"candidate": "Atiku Abubakar", "party": "PDP", "votes": 6984520, "states_won": 12, "states_at_25_percent": 21, "share_percent": 29.07}, {"candidate": "Peter Obi", "party": "LP", "votes": 6101533, "states_won": 11, "fct_won": true, "states_at_25_percent": 17, "share_percent": 25.4}, {"candidate": "Rabiu Kwankwaso", "party": "NNPP", "votes": 1496687, "states_won": 1, "states_at_25_percent": 1, "share_percent": 6.23}, {"candidate": "Others", "party": "\u2014", "votes": 648474, "share_percent": 2.7}], "turnout_percent_of_registered": 26.71, "accreditation_percent_of_registered": 27.05, "rejected_percent_of_cast": 3.76, "winner": "Bola Tinubu", "winner_party": "APC", "winner_share_percent": 36.61, "winner_votes_percent_of_registered": 9.41, "margin_votes": 1810206, "margin_points": 7.54, "top_two_share_percent": 65.68}], "trends": {"years": [2015, 2019, 2023], "turnout_percent": [43.65, 34.75, 26.71], "registered_voters": [67422005, 82344107, 93469008], "votes_cast": [29432083, 28614190, 24965218], "winner_votes": [15424921, 15191847, 8794726], "winner_share_percent": [53.96, 55.6, 36.61], "rejected_percent_of_cast": [2.87, 4.51, 3.76], "turnout_change_points_first_to_last": -16.94, "registered_growth_percent_first_to_last": 38.63}},t=h.trends;
+ const h={"source": "INEC-declared national collation totals (2015, 2019, 2023), cross-checked 2026-12-19; historical comparison only.", "elections": [{"year": 2015, "date": "2015-03-28", "office": "presidential", "registered_voters": 67422005, "accredited_voters": 31746490, "votes_cast": 29432083, "valid_votes": 28587564, "rejected_votes": 844519, "candidates": [{"candidate": "Muhammadu Buhari", "party": "APC", "votes": 15424921, "states_won": 21, "declared_winner": true, "share_percent": 53.96}, {"candidate": "Goodluck Jonathan", "party": "PDP", "votes": 12853162, "states_won": 15, "fct_won": true, "share_percent": 44.96}, {"candidate": "Others", "party": "\u2014", "votes": 309481, "share_percent": 1.08}], "turnout_percent_of_registered": 43.65, "accreditation_percent_of_registered": 47.09, "rejected_percent_of_cast": 2.87, "winner": "Muhammadu Buhari", "winner_party": "APC", "winner_share_percent": 53.96, "winner_votes_percent_of_registered": 22.88, "margin_votes": 2571759, "margin_points": 9.0, "top_two_share_percent": 98.92, "runner_up": "Goodluck Jonathan", "runner_up_party": "PDP", "runner_up_votes": 12853162, "runner_up_share_percent": 44.96, "rest_share_percent": 1.08, "non_voters": 37989922, "accredited_not_cast": 2314407, "valid_percent_of_cast": 97.13, "cast_percent_of_accredited": 92.71, "valid_percent_of_registered": 42.4, "party_share_percent": {"APC": 53.96, "PDP": 44.96, "\u2014": 1.08}}, {"year": 2019, "date": "2019-02-23", "office": "presidential", "registered_voters": 82344107, "accredited_voters": 29364209, "votes_cast": 28614190, "valid_votes": 27324583, "rejected_votes": 1289607, "candidates": [{"candidate": "Muhammadu Buhari", "party": "APC", "votes": 15191847, "states_won": 19, "declared_winner": true, "share_percent": 55.6}, {"candidate": "Atiku Abubakar", "party": "PDP", "votes": 11262978, "states_won": 17, "fct_won": true, "share_percent": 41.22}, {"candidate": "Others", "party": "\u2014", "votes": 869758, "share_percent": 3.18}], "turnout_percent_of_registered": 34.75, "accreditation_percent_of_registered": 35.66, "rejected_percent_of_cast": 4.51, "winner": "Muhammadu Buhari", "winner_party": "APC", "winner_share_percent": 55.6, "winner_votes_percent_of_registered": 18.45, "margin_votes": 3928869, "margin_points": 14.38, "top_two_share_percent": 96.82, "runner_up": "Atiku Abubakar", "runner_up_party": "PDP", "runner_up_votes": 11262978, "runner_up_share_percent": 41.22, "rest_share_percent": 3.18, "non_voters": 53729917, "accredited_not_cast": 750019, "valid_percent_of_cast": 95.49, "cast_percent_of_accredited": 97.45, "valid_percent_of_registered": 33.18, "party_share_percent": {"APC": 55.6, "PDP": 41.22, "\u2014": 3.18}}, {"year": 2023, "date": "2023-02-25", "office": "presidential", "registered_voters": 93469008, "accredited_voters": 25286616, "votes_cast": 24965218, "valid_votes": 24025940, "rejected_votes": 939278, "candidates": [{"candidate": "Bola Tinubu", "party": "APC", "votes": 8794726, "states_won": 12, "states_at_25_percent": 30, "declared_winner": true, "share_percent": 36.61}, {"candidate": "Atiku Abubakar", "party": "PDP", "votes": 6984520, "states_won": 12, "states_at_25_percent": 21, "share_percent": 29.07}, {"candidate": "Peter Obi", "party": "LP", "votes": 6101533, "states_won": 11, "fct_won": true, "states_at_25_percent": 17, "share_percent": 25.4}, {"candidate": "Rabiu Kwankwaso", "party": "NNPP", "votes": 1496687, "states_won": 1, "states_at_25_percent": 1, "share_percent": 6.23}, {"candidate": "Others", "party": "\u2014", "votes": 648474, "share_percent": 2.7}], "turnout_percent_of_registered": 26.71, "accreditation_percent_of_registered": 27.05, "rejected_percent_of_cast": 3.76, "winner": "Bola Tinubu", "winner_party": "APC", "winner_share_percent": 36.61, "winner_votes_percent_of_registered": 9.41, "margin_votes": 1810206, "margin_points": 7.54, "top_two_share_percent": 65.68, "runner_up": "Atiku Abubakar", "runner_up_party": "PDP", "runner_up_votes": 6984520, "runner_up_share_percent": 29.07, "rest_share_percent": 34.32, "non_voters": 68503790, "accredited_not_cast": 321398, "valid_percent_of_cast": 96.24, "cast_percent_of_accredited": 98.73, "valid_percent_of_registered": 25.7, "party_share_percent": {"APC": 36.61, "PDP": 29.07, "LP": 25.4, "NNPP": 6.23, "\u2014": 2.7}}], "trends": {"years": [2015, 2019, 2023], "turnout_percent": [43.65, 34.75, 26.71], "registered_voters": [67422005, 82344107, 93469008], "votes_cast": [29432083, 28614190, 24965218], "winner_votes": [15424921, 15191847, 8794726], "winner_share_percent": [53.96, 55.6, 36.61], "rejected_percent_of_cast": [2.87, 4.51, 3.76], "turnout_change_points_first_to_last": -16.94, "registered_growth_percent_first_to_last": 38.63, "accredited_voters": [31746490, 29364209, 25286616], "valid_votes": [28587564, 27324583, 24025940], "rejected_votes": [844519, 1289607, 939278], "non_voters": [37989922, 53729917, 68503790], "accreditation_percent": [47.09, 35.66, 27.05], "margin_votes": [2571759, 3928869, 1810206], "margin_points": [9.0, 14.38, 7.54], "runner_up_votes": [12853162, 11262978, 6984520], "runner_up_share_percent": [44.96, 41.22, 29.07], "top_two_share_percent": [98.92, 96.82, 65.68], "rest_share_percent": [1.08, 3.18, 34.32], "winner_votes_percent_of_registered": [22.88, 18.45, 9.41], "party_share_percent": {"APC": [53.96, 55.6, 36.61], "PDP": [44.96, 41.22, 29.07], "LP": [null, null, 25.4], "NNPP": [null, null, 6.23], "\u2014": [1.08, 3.18, 2.7]}, "changes_between_elections": [{"from_year": 2015, "to_year": 2019, "registered_change": 14922102, "votes_cast_change": -817893, "turnout_change_points": -8.9}, {"from_year": 2019, "to_year": 2023, "registered_change": 11124901, "votes_cast_change": -3648972, "turnout_change_points": -8.04}]}},t=h.trends;
  let html=`<p><small>${h.source}</small></p><div class=grid>
   <section class=card><h3>Turnout trend (% of registered)</h3><div id=turnoutChart></div>
    <p><small>Turnout change ${t.years[0]}→${t.years.at(-1)}: ${t.turnout_change_points_first_to_last} points;
    register grew ${t.registered_growth_percent_first_to_last}%.</small></p></section>
   <section class=card><h3>Registered voters vs votes cast</h3><div id=regChart></div></section>
   <section class=card><h3>Winner votes &amp; share</h3><div id=winnerChart></div></section>
-  <section class=card><h3>Rejected ballots (% of cast)</h3><div id=rejectedChart></div></section></div>`;
+  <section class=card><h3>Rejected ballots (% of cast)</h3><div id=rejectedChart></div></section>
+  <section class=card><h3>Party vote share by election (%)</h3><div id=partyChart></div>
+   <p><small>LP/NNPP shown for 2023 (leading candidates); earlier years grouped in Others.</small></p></section>
+  <section class=card><h3>Vote-share composition (100% stacked)</h3><div id=shareStack></div></section>
+  <section class=card><h3>Winner vs runner-up votes</h3><div id=topTwoChart></div></section>
+  <section class=card><h3>Winning margin (votes &amp; points)</h3><div id=marginChart></div></section>
+  <section class=card><h3>Competitiveness: top-two vs rest (%)</h3><div id=fragChart></div></section>
+  <section class=card><h3>Accreditation vs turnout (% of registered)</h3><div id=accredChart></div></section>
+  <section class=card><h3>Valid vs rejected ballots</h3><div id=validChart></div></section>
+  <section class=card><h3>Non-voters vs votes cast</h3><div id=nonVoterChart></div></section>
+  <section class=card><h3>Change between elections</h3><div id=changeChart></div>
+   <p><small>Register grew each cycle while votes cast fell.</small></p></section>
+  <section class=card><h3>Winner votes as % of registered voters</h3><div id=winnerRegChart></div></section>
+  </div>`;
  for(const e of h.elections){
   html+=`<h3>${e.year} presidential — declared winner: ${e.winner} (${e.winner_party}),
    ${e.winner_share_percent}% · margin ${fmt(e.margin_votes)} votes (${e.margin_points} pts)</h3>
    <div class=grid><section class=card><h4>Vote share</h4><div id="bars${e.year}"></div></section>
    <section class=card><h4>Share donut</h4><div id="donut${e.year}"></div></section>
-   <section class=card><h4>States won / 25% spread</h4><div id="states${e.year}"></div></section></div>
+   <section class=card><h4>States won / 25% spread</h4><div id="states${e.year}"></div></section>
+   <section class=card><h4>Participation funnel (registered → valid)</h4><div id="funnel${e.year}"></div></section>
+   <section class=card><h4>Candidate votes (absolute)</h4><div id="votes${e.year}"></div></section>
+   <section class=card><h4>Candidate share of registered voters</h4><div id="regshare${e.year}"></div></section></div>
    <table><thead><tr><th>Candidate<th>Party<th>Votes<th>Share<th>States won<th>≥25% states</thead><tbody>
    ${e.candidates.map(c=>`<tr><td>${c.candidate}${c.declared_winner?' ★':''}<td>${c.party}
      <td>${fmt(c.votes)}<td>${c.share_percent}%<td>${c.states_won??'—'}${c.fct_won?' + FCT':''}
@@ -143,12 +176,43 @@ async function loadHistory(){
  line(winnerChart,t.years,[{label:'Winner votes (m)',values:t.winner_votes.map(v=>v/1e6)},
    {label:'Winner share %',values:t.winner_share_percent}],'');
  line(rejectedChart,t.years,[{label:'Rejected %',values:t.rejected_percent_of_cast}]);
+ grouped(partyChart,t.years,Object.entries(t.party_share_percent).map(([k,v])=>
+   ({label:k==='—'?'Others':k,values:v})),'%');
+ stacked100(shareStack,h.elections.map(e=>({label:e.year,parts:e.candidates.map(c=>
+   ({label:`${c.candidate} (${c.party})`,value:c.share_percent}))})));
+ grouped(topTwoChart,t.years,[{label:'Winner',values:t.winner_votes.map(v=>+(v/1e6).toFixed(2))},
+   {label:'Runner-up',values:t.runner_up_votes.map(v=>+(v/1e6).toFixed(2))}],'m');
+ line(marginChart,t.years,[{label:'Margin (m votes)',values:t.margin_votes.map(v=>+(v/1e6).toFixed(2))},
+   {label:'Margin (points)',values:t.margin_points}],'');
+ grouped(fragChart,t.years,[{label:'Top-two share',values:t.top_two_share_percent},
+   {label:'Rest',values:t.rest_share_percent}],'%');
+ line(accredChart,t.years,[{label:'Accreditation %',values:t.accreditation_percent},
+   {label:'Turnout %',values:t.turnout_percent}]);
+ grouped(validChart,t.years,[{label:'Valid (m)',values:t.valid_votes.map(v=>+(v/1e6).toFixed(2))},
+   {label:'Rejected (m)',values:t.rejected_votes.map(v=>+(v/1e6).toFixed(2))}],'m');
+ grouped(nonVoterChart,t.years,[{label:'Votes cast (m)',values:t.votes_cast.map(v=>+(v/1e6).toFixed(2))},
+   {label:'Non-voters (m)',values:t.non_voters.map(v=>+(v/1e6).toFixed(2))}],'m');
+ grouped(changeChart,t.changes_between_elections.map(c=>c.from_year+'→'+c.to_year),
+   [{label:'Registered change (m)',values:t.changes_between_elections.map(c=>+(c.registered_change/1e6).toFixed(2))},
+    {label:'Votes-cast change (m)',values:t.changes_between_elections.map(c=>+(c.votes_cast_change/1e6).toFixed(2))}],'m');
+ line(winnerRegChart,t.years,[{label:'Winner % of registered',values:t.winner_votes_percent_of_registered}]);
  for(const e of h.elections){
   bars(document.getElementById('bars'+e.year),
     e.candidates.map(c=>({label:`${c.candidate} (${c.party})`,value:c.share_percent})),
     Math.max(...e.candidates.map(c=>c.share_percent)));
   donut(document.getElementById('donut'+e.year),
     e.candidates.map(c=>({label:`${c.candidate} (${c.party})`,value:c.votes})));
+  bars(document.getElementById('funnel'+e.year),[
+    {label:'Registered',value:100},
+    {label:'Accredited',value:e.accreditation_percent_of_registered},
+    {label:'Votes cast',value:e.turnout_percent_of_registered},
+    {label:'Valid votes',value:e.valid_percent_of_registered}],100);
+  bars(document.getElementById('votes'+e.year),
+    e.candidates.map(c=>({label:`${c.candidate} (${c.party})`,value:+(c.votes/1e6).toFixed(2)})),
+    Math.max(...e.candidates.map(c=>c.votes/1e6)),'m votes');
+  bars(document.getElementById('regshare'+e.year),
+    e.candidates.map(c=>({label:`${c.candidate} (${c.party})`,
+      value:+(100*c.votes/e.registered_voters).toFixed(2)})),100);
   bars(document.getElementById('states'+e.year),
     e.candidates.filter(c=>c.states_won!=null).map(c=>
       ({label:c.candidate,value:c.states_won+(c.fct_won?1:0)})),37,' states/FCT');
