@@ -14,6 +14,8 @@ td,th{border:1px solid #ccc;padding:.45rem;text-align:left;font-size:.93rem}
 .bar-track{background:#e7ede9;border-radius:5px;height:18px}.bar{height:18px;border-radius:5px;background:#16794c}
 small{color:#52665b}h2{margin-top:2rem;border-bottom:2px solid #16794c;padding-bottom:.3rem}
 .stack{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:.4rem 0}.stack div{height:100%}.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 .3rem 0 .8rem}
+svg.chart{display:block;width:100%;height:auto;max-width:100%;background:#fff}
+svg.chart text{fill:#14201a;font-family:system-ui,sans-serif}
 </style>
 <h1>INEC Results Calculator, Integrity Monitor &amp; Election Analytics</h1>
 <p class=warn><strong>Provisional only (present election).</strong> Calculated solely from
@@ -74,30 +76,43 @@ function donut(el,items){
   const p=(ang,r)=>[110+r*Math.cos(ang*Math.PI/180),110+r*Math.sin(ang*Math.PI/180)];
   const [x1,y1]=p(a,95),[x2,y2]=p(a2,95),[x3,y3]=p(a2,55),[x4,y4]=p(a,55);
   paths+=`<path d="M${x1} ${y1} A95 95 0 ${sweep>180?1:0} 1 ${x2} ${y2} L${x3} ${y3} A55 55 0 ${sweep>180?1:0} 0 ${x4} ${y4} Z" fill="${COLOURS[i%8]}"><title>${d.label}: ${fmt(d.value)}</title></path>`;a=a2;});
- el.innerHTML=`<svg viewBox="0 0 220 220" width=220 role=img aria-label="Vote share donut chart">${paths}</svg>`;
+ el.innerHTML=`<svg class="chart" viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Vote share donut chart">${paths}</svg>`;
 }
 function line(el,labels,series,unit='%'){
- const W=520,H=240,P=42,all=series.flatMap(s=>s.values),mx=Math.max(...all)*1.15||1;
+ /* Inline SVG (never canvas): explicit width/height + quoted attrs so
+    the chart has a definite box on every browser/static host. A bare
+    percentage-width SVG with no height rendered as a blank panel live. */
+ const W=520,H=240,P=42,all=series.flatMap(s=>s.values.filter(v=>v!=null)),
+       mx=Math.max(...all)*1.15||1;
  const X=i=>P+i*(W-2*P)/Math.max(labels.length-1,1),Y=v=>H-P-v/mx*(H-2*P);
- let svg=`<svg viewBox="0 0 ${W} ${H}" width=100% role=img>`;
+ let svg=`<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Line chart">`;
  for(let g=0;g<=4;g++){const v=mx*g/4,y=Y(v);
-  svg+=`<line x1=${P} y1=${y} x2=${W-P} y2=${y} stroke=#e7ede9/><text x=4 y=${y+4} font-size=11>${v.toFixed(0)}${unit}</text>`;}
- labels.forEach((l,i)=>svg+=`<text x=${X(i)-14} y=${H-12} font-size=12>${l}</text>`);
- series.forEach((s,si)=>{svg+=`<polyline fill=none stroke=${COLOURS[si%8]} stroke-width=3 points="${s.values.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
-  s.values.forEach((v,i)=>svg+=`<circle cx=${X(i)} cy=${Y(v)} r=4 fill=${COLOURS[si%8]}><title>${s.label} ${labels[i]}: ${fmt(v)}${unit}</title></circle>`);});
- el.innerHTML=svg+'</svg>'+series.map((s,i)=>`<span class=legend><span style="background:${COLOURS[i%8]}"></span>${s.label}</span>`).join('');
+  svg+=`<line x1="${P}" y1="${y}" x2="${W-P}" y2="${y}" stroke="#d8e2dc" stroke-width="1"/><text x="4" y="${y+4}" font-size="11">${v.toFixed(0)}${unit}</text>`;}
+ svg+=`<line x1="${P}" y1="${Y(0)}" x2="${W-P}" y2="${Y(0)}" stroke="#52665b" stroke-width="1.5"/>`;
+ labels.forEach((l,i)=>svg+=`<text x="${X(i)-14}" y="${H-12}" font-size="12">${l}</text>`);
+ series.forEach((s,si)=>{
+  const pts=s.values.map((v,i)=>v==null?null:X(i)+','+Y(v)).filter(Boolean).join(' ');
+  svg+=`<polyline fill="none" stroke="${COLOURS[si%8]}" stroke-width="3" points="${pts}"/>`;
+  s.values.forEach((v,i)=>{if(v==null)return;
+   svg+=`<circle cx="${X(i)}" cy="${Y(v)}" r="4.5" fill="${COLOURS[si%8]}"><title>${s.label} ${labels[i]}: ${fmt(v)}${unit}</title></circle>`
+       +`<text x="${X(i)-16}" y="${Y(v)-9}" font-size="11" fill="${COLOURS[si%8]}">${fmt(v)}${unit}</text>`;});});
+ el.innerHTML=svg+'</svg>'+series.map((s,i)=>`<span class="legend"><span style="background:${COLOURS[i%8]}"></span>${s.label}</span>`).join('');
 }
 
 function grouped(el,labels,series,unit=''){
+ /* Inline SVG grouped bars (never canvas); see line() note on sizing. */
  const W=520,H=260,P=46,all=series.flatMap(s=>s.values.filter(v=>v!=null)),mx=(Math.max(...all)*1.15)||1,mn=Math.min(0,Math.min(...all)*1.15);
  const gw=(W-2*P)/labels.length,bw=gw/(series.length+1),Y=v=>H-P-(v-mn)/(mx-mn)*(H-2*P);
- let svg=`<svg viewBox="0 0 ${W} ${H}" width=100% role=img>`;
+ let svg=`<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grouped bar chart">`;
  for(let g=0;g<=4;g++){const v=mn+(mx-mn)*g/4,y=Y(v);
-  svg+=`<line x1=${P} y1=${y} x2=${W-P} y2=${y} stroke=#e7ede9/><text x=2 y=${y+4} font-size=11>${v.toFixed(0)}${unit}</text>`;}
- labels.forEach((l,i)=>{svg+=`<text x=${P+i*gw+gw/2-14} y=${H-12} font-size=12>${l}</text>`;
+  svg+=`<line x1="${P}" y1="${y}" x2="${W-P}" y2="${y}" stroke="#d8e2dc" stroke-width="1"/><text x="2" y="${y+4}" font-size="11">${v.toFixed(0)}${unit}</text>`;}
+ svg+=`<line x1="${P}" y1="${Y(0)}" x2="${W-P}" y2="${Y(0)}" stroke="#52665b" stroke-width="1.5"/>`;
+ labels.forEach((l,i)=>{svg+=`<text x="${P+i*gw+gw/2-14}" y="${H-12}" font-size="12">${l}</text>`;
   series.forEach((sr,si)=>{const v=sr.values[i];if(v==null)return;
-   svg+=`<rect x=${P+i*gw+bw*(si+.5)} y=${Math.min(Y(v),Y(0))} width=${bw*.85} height=${Math.abs(Y(0)-Y(v))} fill=${COLOURS[si%8]}><title>${sr.label} ${l}: ${fmt(v)}${unit}</title></rect>`;});});
- el.innerHTML=svg+'</svg>'+series.map((sr,i)=>`<span class=legend><span style="background:${COLOURS[i%8]}"></span>${sr.label}</span>`).join('');
+   const x=P+i*gw+bw*(si+.5),top=Math.min(Y(v),Y(0)),h=Math.max(Math.abs(Y(0)-Y(v)),1);
+   svg+=`<rect x="${x}" y="${top}" width="${bw*.85}" height="${h}" fill="${COLOURS[si%8]}"><title>${sr.label} ${l}: ${fmt(v)}${unit}</title></rect>`
+       +`<text x="${x}" y="${v>=0?top-4:top+h+13}" font-size="10" fill="${COLOURS[si%8]}">${fmt(v)}${unit}</text>`;});});
+ el.innerHTML=svg+'</svg>'+series.map((sr,i)=>`<span class="legend"><span style="background:${COLOURS[i%8]}"></span>${sr.label}</span>`).join('');
 }
 function stacked100(el,rows){
  el.innerHTML=rows.map(r=>`<p style="margin:.6rem 0 .1rem"><strong>${r.label}</strong></p>
