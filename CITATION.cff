@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata in this file."
+type: software
+title: "INEC Election Monitor"
+abstract: "A live election-results monitor for Nigeria with real-time leading announcements, published with GitHub Pages."
+authors:
+  - family-names: "Akinpelu"
+    given-names: "Paul"
+    orcid: "https://orcid.org/0009-0007-4489-5642"
+repository-code: "https://github.com/Paulakinpelu/inec-election-monitor"
+url: "https://paulakinpelu.github.io/inec-election-monitor/"
+date-released: "2026-12-19"
+keywords:
+  - "elections"
+  - "Nigeria"
+  - "INEC"
+  - "election monitoring"
+  - "open data"
+preferred-citation:
+  type: generic
+  authors:
+    - family-names: "Akinpelu"
+      given-names: "Paul"
+      orcid: "https://orcid.org/0009-0007-4489-5642"
+  title: "Building Trust in Nigeria's Elections"
+  year: 2026
+  publisher:
+    name: "Zenodo"
+  doi: "10.5281/zenodo.25418501"
+  url: "https://doi.org/10.5281/zenodo.25418501"
