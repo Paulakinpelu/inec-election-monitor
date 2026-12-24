@@ -1,8 +1,6 @@
 <!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>INEC Election Monitor — Realtime Leading Announcements</title>
- <meta property="og:title" content="INEC Election Monitor">
- 
 <style>
 body{font-family:system-ui;margin:1.5rem auto;max-width:1150px;padding:0 1rem;color:#14201a}
 table{border-collapse:collapse;width:100%;margin:.5rem 0 1.2rem}
@@ -18,6 +16,7 @@ small{color:#52665b}h2{margin-top:2rem;border-bottom:2px solid #16794c;padding-b
 .stack{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:.4rem 0}.stack div{height:100%}.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 .3rem 0 .8rem}
 svg.chart{display:block;width:100%;height:auto;max-width:100%;background:#fff}
 svg.chart text{fill:#14201a;font-family:system-ui,sans-serif}
+.tilemap{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.tile{border-radius:6px;padding:.45rem .1rem;text-align:center;font-size:.68rem;font-weight:700;color:#fff;background:#c9d4cd;min-height:34px}.tile small{display:block;color:#fff;font-weight:400;font-size:.6rem}.gauge-num{font-size:2rem;font-weight:800;text-align:center}
 </style>
 <h1>INEC Election Monitor — Realtime Leading Announcements</h1>
 <p class=warn><strong>Provisional only (present election).</strong> Calculated solely from
@@ -38,6 +37,10 @@ Alerts flag records for verification; they do not by themselves prove manipulati
  <section class=card><h3>25% spread progress</h3><div id=spread></div></section>
  <section class=card><h3>Geopolitical-zone totals</h3><div id=zones></div></section>
  <section class=card><h3>Reporting coverage</h3><div id=coverage></div></section>
+ <section class=card><h3>State tile map — provisional leader by state/FCT</h3><div id=stateTileMap></div><p><small>Schematic tile grid (one tile per state + FCT, not geographic boundaries). Grey = no official data yet. Provisional only.</small></p></section>
+ <section class=card><h3>State leaders ranked by share</h3><div id=stateLeaderBars></div></section>
+ <section class=card><h3>Turnout gauge (reporting PUs)</h3><div id=turnoutGauge></div></section>
+ <section class=card><h3>Polling-unit coverage gauge</h3><div id=puCoverageGauge></div></section>
 </div>
 <table><thead><tr><th>Candidate<th>Party<th>Votes<th>Share<th>States won<th>25% spread</thead>
 <tbody id=rows></tbody></table>
@@ -51,15 +54,20 @@ Alerts flag records for verification; they do not by themselves prove manipulati
 
 <h2>2023 presidential PU proof batch — Bayelsa</h2>
 <div id=proofBatch><p class=warn><strong>Extraction in progress — no verified PU figures yet.</strong> Bayelsa is the proof state (smallest by polling units). IReV holds scanned EC8A sheets, not structured votes: a figure is accepted only after two independent readings of the official sheet agree exactly and the arithmetic reconciles. Uploaded is not extracted, and third-party transcriptions are quarantined, never totalled. Only INEC declares results.</p><div class=kpis><div class=kpi><small>Expected PUs</small><b>2,244</b></div><div class=kpi><small>Uploaded to IReV</small><b>2,166</b></div><div class=kpi><small>Upload coverage</small><b>96.52%</b></div><div class=kpi><small>Not uploaded</small><b>78</b></div><div class=kpi><small>Verified &amp; accepted PUs</small><b>0</b></div><div class=kpi><small>Provisional batch leader</small><b>—</b></div></div><h3>Bayelsa inventory by LGA</h3><table><thead><tr><th>LGA<th>Polling units</thead><tbody><tr><td>Brass<td>172</tr><tr><td>Ekeremor<td>258</tr><tr><td>Kolokuma/Opokuma<td>148</tr><tr><td>Nembe<td>228</tr><tr><td>Ogbia<td>301</tr><tr><td>Sagbama<td>244</tr><tr><td>Southern Ijaw<td>466</tr><tr><td>Yenagoa<td>427</tr></tbody></table><p><small>8 LGAs · 105 wards · LGA counts sum to 2,244 PUs.</small></p><h3>INEC-declared Bayelsa totals (reconciliation target)</h3><table><thead><tr><th>Party<th>Declared votes</thead><tbody><tr><td>PDP — Atiku Abubakar<td>68,818</tr><tr><td>LP — Peter Obi<td>49,975</tr><tr><td>APC — Bola Tinubu<td>42,572</tr><tr><td>NNPP — Rabiu Kwankwaso<td>540</tr><tr><td>Other 14 parties combined<td>3,420</tr></tbody></table><p><small>Registered 1,056,862 · accredited 177,368 · cast 173,111 · valid 165,325 · rejected 7,786 · turnout 16.38% of registered. Party votes sum to valid votes and valid + rejected = cast: the batch must reconcile to these declared totals at full verified coverage.</small></p><h3>Quarantined locator sample (excluded from all totals)</h3><p><small>Two Bayelsa sheets located via a third-party index; its two readings conflict, so nothing here is accepted. Each sheet must be read from the official EC8A and double-entry verified before any figure is used.</small></p><table><thead><tr><th>PU<th>Ward / LGA<th>Official sheet host<th>Reading conflicts</thead><tbody><tr><td>06/08/01/034 — Azi-Okunu Play Ground<td>Attissa I / Yenagoa<td>inc-s3-cache.incportals.com<td>BP: absent vs 10; LP: 10 vs absent; NNPP: 0 vs absent; YPP: absent vs 2; accredited_voters: 48 vs 96</tr><tr><td>06/08/05/028 — Opp. Doakpor Security Junction, Ait Road<td>Epie 11 / Yenagoa<td>inc-s3-cache.incportals.com<td>NNPP: 0 vs absent; ZLP: absent vs 1; registered_voters: 91 vs 71</tr></tbody></table></div>
+<div class=grid>
+ <section class=card><h3>Bayelsa PU upload coverage (donut)</h3><div id=bayelsaDonut></div><div class=legend id=bayelsaLegend></div></section>
+ <section class=card><h3>Bayelsa PUs by LGA</h3><div id=bayelsaLga></div></section>
+ <section class=card><h3>Bayelsa declared vote share (donut)</h3><div id=bayelsaVotes></div><p><small>INEC-declared reconciliation target only — not extracted PU totals.</small></p></section>
+ <section class=card><h3>Bayelsa turnout funnel</h3><div id=bayelsaFunnel></div></section>
+</div>
 
 <h2>Past elections — INEC-declared presidential results</h2>
 <div id=pastHistory><p><small>INEC-declared national collation totals (2015, 2019, 2023). 2023: all 18 candidates from INEC's official declaration, Report of the 2023 General Election, Annexure 2 (p.418), inecnigeria.org; historical comparison only. <a href="https://inecnigeria.org/wp-content/uploads/2024/02/2023-GENERAL-ELECTION-REPORT-1.pdf">INEC 2023 report (PDF)</a></small></p><h3>2015 presidential — declared winner: Muhammadu Buhari (APC), 53.96% · margin 2,571,759 votes</h3><table><thead><tr><th>Candidate<th>Party<th>Votes<th>Share<th>States won<th>≥25% states</thead><tbody><tr><td>Muhammadu Buhari ★<td>APC<td>15,424,921<td>53.96%<td>21<td>—</tr><tr><td>Goodluck Jonathan<td>PDP<td>12,853,162<td>44.96%<td>15 + FCT<td>—</tr><tr><td>Others<td>—<td>309,481<td>1.08%<td>—<td>—</tr></tbody></table><p><small>Registered 67,422,005 · accredited 31,746,490 · cast 29,432,083 · valid 28,587,564 · rejected 844,519 · turnout 43.65%</small></p><h3>2019 presidential — declared winner: Muhammadu Buhari (APC), 55.6% · margin 3,928,869 votes</h3><table><thead><tr><th>Candidate<th>Party<th>Votes<th>Share<th>States won<th>≥25% states</thead><tbody><tr><td>Muhammadu Buhari ★<td>APC<td>15,191,847<td>55.6%<td>19<td>—</tr><tr><td>Atiku Abubakar<td>PDP<td>11,262,978<td>41.22%<td>17 + FCT<td>—</tr><tr><td>Others<td>—<td>869,758<td>3.18%<td>—<td>—</tr></tbody></table><p><small>Registered 82,344,107 · accredited 29,364,209 · cast 28,614,190 · valid 27,324,583 · rejected 1,289,607 · turnout 34.75%</small></p><h3>2023 presidential — declared winner: Bola Tinubu (APC), 36.61% · margin 1,810,206 votes</h3><table><thead><tr><th>Candidate<th>Party<th>Votes<th>Share<th>States won<th>≥25% states</thead><tbody><tr><td>Bola Tinubu ★<td>APC<td>8,794,726<td>36.61%<td>12<td>30</tr><tr><td>Atiku Abubakar<td>PDP<td>6,984,520<td>29.07%<td>12<td>21</tr><tr><td>Peter Obi<td>LP<td>6,101,533<td>25.4%<td>11 + FCT<td>17</tr><tr><td>Rabiu Kwankwaso<td>NNPP<td>1,496,687<td>6.23%<td>1<td>1</tr><tr><td>Dumebi Kachikwu<td>ADC<td>81,919<td>0.34%<td>—<td>—</tr><tr><td>Adewole Adebayo<td>SDP<td>80,267<td>0.33%<td>—<td>—</tr><tr><td>Daniel Nwanyanwu<td>ZLP<td>77,665<td>0.32%<td>—<td>—</tr><tr><td>Kola Abiola<td>PRP<td>72,144<td>0.3%<td>—<td>—</tr><tr><td>Peter Umeadi<td>APGA<td>61,966<td>0.26%<td>—<td>—</tr><tr><td>Christopher Imumolen<td>A<td>61,014<td>0.25%<td>—<td>—</tr><tr><td>Abdulmalik Ado-Ibrahim<td>YPP<td>60,600<td>0.25%<td>—<td>—</tr><tr><td>Yabagi Sani<td>ADP<td>43,924<td>0.18%<td>—<td>—</tr><tr><td>Princess Chichi Ojei<td>APM<td>25,961<td>0.11%<td>—<td>—</tr><tr><td>Felix Osakwe<td>NRM<td>24,869<td>0.1%<td>—<td>—</tr><tr><td>Sunday Adenuga<td>BP<td>16,156<td>0.07%<td>—<td>—</tr><tr><td>Omoyele Sowore<td>AAC<td>14,608<td>0.06%<td>—<td>—</tr><tr><td>Hamza Al-Mustapha<td>AA<td>14,542<td>0.06%<td>—<td>—</tr><tr><td>Charles Nnadi<td>APP<td>12,839<td>0.05%<td>—<td>—</tr></tbody></table><p><small>Registered 93,469,008 · accredited 25,286,616 · cast 24,965,218 · valid 24,025,940 · rejected 939,278 · turnout 26.71%</small></p></div>
 
-
 <script>
 const $=id=>document.getElementById(id);
 const API_BASE=null; /* static export sets this to null: no /api on GitHub Pages */
-
+const EMBEDDED_HISTORY={"source": "INEC-declared national collation totals (2015, 2019, 2023). 2023: all 18 candidates from INEC's official declaration, Report of the 2023 General Election, Annexure 2 (p.418), inecnigeria.org; historical comparison only.", "elections": [{"year": 2015, "date": "2015-03-28", "office": "presidential", "registered_voters": 67422005, "accredited_voters": 31746490, "votes_cast": 29432083, "valid_votes": 28587564, "rejected_votes": 844519, "candidates": [{"candidate": "Muhammadu Buhari", "party": "APC", "votes": 15424921, "states_won": 21, "declared_winner": true, "share_percent": 53.96}, {"candidate": "Goodluck Jonathan", "party": "PDP", "votes": 12853162, "states_won": 15, "fct_won": true, "share_percent": 44.96}, {"candidate": "Others", "party": "\u2014", "votes": 309481, "share_percent": 1.08}], "turnout_percent_of_registered": 43.65, "accreditation_percent_of_registered": 47.09, "rejected_percent_of_cast": 2.87, "winner": "Muhammadu Buhari", "winner_party": "APC", "winner_share_percent": 53.96, "winner_votes_percent_of_registered": 22.88, "margin_votes": 2571759, "margin_points": 9.0, "top_two_share_percent": 98.92, "runner_up": "Goodluck Jonathan", "runner_up_party": "PDP", "runner_up_votes": 12853162, "runner_up_share_percent": 44.96, "rest_share_percent": 1.08, "non_voters": 37989922, "accredited_not_cast": 2314407, "valid_percent_of_cast": 97.13, "cast_percent_of_accredited": 92.71, "valid_percent_of_registered": 42.4, "party_share_percent": {"APC": 53.96, "PDP": 44.96, "\u2014": 1.08}, "others_share_percent": 1.08}, {"year": 2019, "date": "2019-02-23", "office": "presidential", "registered_voters": 82344107, "accredited_voters": 29364209, "votes_cast": 28614190, "valid_votes": 27324583, "rejected_votes": 1289607, "candidates": [{"candidate": "Muhammadu Buhari", "party": "APC", "votes": 15191847, "states_won": 19, "declared_winner": true, "share_percent": 55.6}, {"candidate": "Atiku Abubakar", "party": "PDP", "votes": 11262978, "states_won": 17, "fct_won": true, "share_percent": 41.22}, {"candidate": "Others", "party": "\u2014", "votes": 869758, "share_percent": 3.18}], "turnout_percent_of_registered": 34.75, "accreditation_percent_of_registered": 35.66, "rejected_percent_of_cast": 4.51, "winner": "Muhammadu Buhari", "winner_party": "APC", "winner_share_percent": 55.6, "winner_votes_percent_of_registered": 18.45, "margin_votes": 3928869, "margin_points": 14.38, "top_two_share_percent": 96.82, "runner_up": "Atiku Abubakar", "runner_up_party": "PDP", "runner_up_votes": 11262978, "runner_up_share_percent": 41.22, "rest_share_percent": 3.18, "non_voters": 53729917, "accredited_not_cast": 750019, "valid_percent_of_cast": 95.49, "cast_percent_of_accredited": 97.45, "valid_percent_of_registered": 33.18, "party_share_percent": {"APC": 55.6, "PDP": 41.22, "\u2014": 3.18}, "others_share_percent": 3.18}, {"year": 2023, "date": "2023-02-25", "office": "presidential", "registered_voters": 93469008, "collected_pvcs": 87209007, "accredited_voters": 25286616, "votes_cast": 24965218, "valid_votes": 24025940, "rejected_votes": 939278, "source_url": "https://inecnigeria.org/wp-content/uploads/2024/02/2023-GENERAL-ELECTION-REPORT-1.pdf", "candidates": [{"candidate": "Bola Tinubu", "party": "APC", "votes": 8794726, "states_won": 12, "states_at_25_percent": 30, "declared_winner": true, "share_percent": 36.61}, {"candidate": "Atiku Abubakar", "party": "PDP", "votes": 6984520, "states_won": 12, "states_at_25_percent": 21, "share_percent": 29.07}, {"candidate": "Peter Obi", "party": "LP", "votes": 6101533, "states_won": 11, "fct_won": true, "states_at_25_percent": 17, "share_percent": 25.4}, {"candidate": "Rabiu Kwankwaso", "party": "NNPP", "votes": 1496687, "states_won": 1, "states_at_25_percent": 1, "share_percent": 6.23}, {"candidate": "Dumebi Kachikwu", "party": "ADC", "votes": 81919, "share_percent": 0.34}, {"candidate": "Adewole Adebayo", "party": "SDP", "votes": 80267, "share_percent": 0.33}, {"candidate": "Daniel Nwanyanwu", "party": "ZLP", "votes": 77665, "share_percent": 0.32}, {"candidate": "Kola Abiola", "party": "PRP", "votes": 72144, "share_percent": 0.3}, {"candidate": "Peter Umeadi", "party": "APGA", "votes": 61966, "share_percent": 0.26}, {"candidate": "Christopher Imumolen", "party": "A", "votes": 61014, "share_percent": 0.25}, {"candidate": "Abdulmalik Ado-Ibrahim", "party": "YPP", "votes": 60600, "share_percent": 0.25}, {"candidate": "Yabagi Sani", "party": "ADP", "votes": 43924, "share_percent": 0.18}, {"candidate": "Princess Chichi Ojei", "party": "APM", "votes": 25961, "share_percent": 0.11}, {"candidate": "Felix Osakwe", "party": "NRM", "votes": 24869, "share_percent": 0.1}, {"candidate": "Sunday Adenuga", "party": "BP", "votes": 16156, "share_percent": 0.07}, {"candidate": "Omoyele Sowore", "party": "AAC", "votes": 14608, "share_percent": 0.06}, {"candidate": "Hamza Al-Mustapha", "party": "AA", "votes": 14542, "share_percent": 0.06}, {"candidate": "Charles Nnadi", "party": "APP", "votes": 12839, "share_percent": 0.05}], "turnout_percent_of_registered": 26.71, "accreditation_percent_of_registered": 27.05, "rejected_percent_of_cast": 3.76, "winner": "Bola Tinubu", "winner_party": "APC", "winner_share_percent": 36.61, "winner_votes_percent_of_registered": 9.41, "margin_votes": 1810206, "margin_points": 7.54, "top_two_share_percent": 65.68, "runner_up": "Atiku Abubakar", "runner_up_party": "PDP", "runner_up_votes": 6984520, "runner_up_share_percent": 29.07, "rest_share_percent": 34.32, "non_voters": 68503790, "accredited_not_cast": 321398, "valid_percent_of_cast": 96.24, "cast_percent_of_accredited": 98.73, "valid_percent_of_registered": 25.7, "party_share_percent": {"APC": 36.61, "PDP": 29.07, "LP": 25.4, "NNPP": 6.23, "ADC": 0.34, "SDP": 0.33, "ZLP": 0.32, "PRP": 0.3, "APGA": 0.26, "A": 0.25, "YPP": 0.25, "ADP": 0.18, "APM": 0.11, "NRM": 0.1, "BP": 0.07, "AAC": 0.06, "AA": 0.06, "APP": 0.05}, "others_share_percent": 2.69}], "trends": {"years": [2015, 2019, 2023], "turnout_percent": [43.65, 34.75, 26.71], "registered_voters": [67422005, 82344107, 93469008], "votes_cast": [29432083, 28614190, 24965218], "winner_votes": [15424921, 15191847, 8794726], "winner_share_percent": [53.96, 55.6, 36.61], "rejected_percent_of_cast": [2.87, 4.51, 3.76], "turnout_change_points_first_to_last": -16.94, "registered_growth_percent_first_to_last": 38.63, "accredited_voters": [31746490, 29364209, 25286616], "valid_votes": [28587564, 27324583, 24025940], "rejected_votes": [844519, 1289607, 939278], "non_voters": [37989922, 53729917, 68503790], "accreditation_percent": [47.09, 35.66, 27.05], "margin_votes": [2571759, 3928869, 1810206], "margin_points": [9.0, 14.38, 7.54], "runner_up_votes": [12853162, 11262978, 6984520], "runner_up_share_percent": [44.96, 41.22, 29.07], "top_two_share_percent": [98.92, 96.82, 65.68], "rest_share_percent": [1.08, 3.18, 34.32], "winner_votes_percent_of_registered": [22.88, 18.45, 9.41], "party_share_percent": {"APC": [53.96, 55.6, 36.61], "PDP": [44.96, 41.22, 29.07], "LP": [null, null, 25.4], "NNPP": [null, null, 6.23], "\u2014": [1.08, 3.18, 2.69]}, "changes_between_elections": [{"from_year": 2015, "to_year": 2019, "registered_change": 14922102, "votes_cast_change": -817893, "turnout_change_points": -8.9}, {"from_year": 2019, "to_year": 2023, "registered_change": 11124901, "votes_cast_change": -3648972, "turnout_change_points": -8.04}]}};
 const EMBEDDED_SUMMARY={"analytics": {"registered_voters_reporting_pus": null, "accredited_voters": null, "total_cast": null, "rejected_votes": null, "turnout_percent_of_registered_reporting": null, "accreditation_percent_of_registered_reporting": null, "rejected_percent_of_cast": null, "margin_percent_of_candidate_votes": null, "top_two_share_percent": null, "states_reporting": 0, "state_winners": {}, "zone_totals": {}, "note": "Analytics cover reporting polling units only and move as official data arrives; not a declaration."}, "office": "presidential", "status": "NO_OFFICIAL_DATA", "legal_notice": "Provisional calculation from available official INEC data only. Only INEC and its Returning Officers can legally declare a winner.", "polling_units_reporting": 0, "expected_polling_units": null, "coverage_percent": null, "total_candidate_votes": 0, "leader": null, "margin_votes": 0, "mathematically_uncatchable": false, "projected_winner": null, "spread_rule_used": "fct_as_state", "candidates": [], "state_totals": {}};
 async function apiJson(path){
  if(API_BASE===null)throw new Error('static export: no API');
@@ -125,6 +133,48 @@ function stacked100(el,rows){
   <div class=stack>${r.parts.map((pt,i)=>`<div style="width:${pt.value}%;background:${COLOURS[i%8]}" title="${pt.label}: ${pt.value}%"></div>`).join('')}</div>
   <small>${r.parts.map(pt=>`${pt.label} ${pt.value}%`).join(' · ')}</small>`).join('');
 }
+
+const STATE_TILES=[["Sokoto","SO"],["Katsina","KT"],["Jigawa","JI"],["Yobe","YO"],["Borno","BO"],["Kebbi","KE"],["Zamfara","ZA"],["Kano","KN"],["Bauchi","BA"],["Gombe","GO"],["Adamawa","AD"],["Niger","NI"],["Kaduna","KD"],["Plateau","PL"],["Taraba","TA"],["Kwara","KW"],["FCT","FC"],["Nasarawa","NA"],["Benue","BE"],["Oyo","OY"],["Osun","OS"],["Ekiti","EK"],["Kogi","KO"],["Enugu","EN"],["Ebonyi","EB"],["Cross River","CR"],["Ogun","OG"],["Lagos","LA"],["Ondo","ON"],["Edo","ED"],["Anambra","AN"],["Imo","IM"],["Abia","AB"],["Akwa Ibom","AK"],["Delta","DE"],["Bayelsa","BY"],["Rivers","RI"]];
+function tileMap(el,winners,candidates){
+ const idx={};candidates.forEach((c,i)=>idx[c.candidate]=i);
+ el.innerHTML='<div class=tilemap>'+STATE_TILES.map(([name,code])=>{
+  const w=winners[name];const col=w?COLOURS[(idx[w.candidate]||0)%8]:'#c9d4cd';
+  return `<div class=tile style="background:${col}" title="${name}: ${w?w.candidate+' ('+w.party+') '+w.share_percent+'% provisional':'no official data yet'}">${code}<small>${w?w.party:'—'}</small></div>`;}).join('')+'</div>'
+  +candidates.map((c,i)=>`<span class=legend><span style="background:${COLOURS[i%8]}"></span>${c.candidate} (${c.party})</span>`).join('');
+}
+function gauge(el,value,label){
+ const v=value==null?0:Math.max(0,Math.min(100,value)),a=Math.PI*(1-v/100);
+ const x=110+85*Math.cos(a),y=110-85*Math.sin(a);
+ el.innerHTML=`<svg class="chart" viewBox="0 0 220 130" width="220" height="130" role="img" aria-label="${label} gauge">
+ <path d="M25 110 A85 85 0 0 1 195 110" fill="none" stroke="#e7ede9" stroke-width="22"/>
+ <path d="M25 110 A85 85 0 ${v>50?1:0} 1 ${x} ${y}" fill="none" stroke="#16794c" stroke-width="22"/>
+ <text x="110" y="105" text-anchor="middle" font-size="30" font-weight="800">${value==null?'—':value+'%'}</text></svg>
+ <p style="text-align:center"><small>${label}${value==null?' — awaiting official data':''}</small></p>`;
+}
+function timeline(el,h){
+ const W=520,H=220,P=45,years=h.elections.map(e=>e.year),mn=Math.min(...years)-1,mx=Math.max(...years)+2;
+ const X=y=>P+(y-mn)/(mx-mn)*(W-2*P);
+ let svg=`<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Election timeline">`;
+ svg+=`<line x1="${P}" y1="110" x2="${W-P}" y2="110" stroke="#16794c" stroke-width="4"/>`;
+ h.elections.forEach((e,i)=>{const x=X(e.year),up=i%2===0;
+  svg+=`<circle cx="${x}" cy="110" r="10" fill="${COLOURS[i%8]}"><title>${e.year}: ${e.winner} (${e.winner_party}) ${e.winner_share_percent}%, turnout ${e.turnout_percent_of_registered}%</title></circle>`
+  +`<text x="${x-18}" y="${up?62:150}" font-size="14" font-weight="700">${e.year}</text>`
+  +`<text x="${x-42}" y="${up?80:168}" font-size="11">${e.winner_party} ${e.winner_share_percent}%</text>`
+  +`<text x="${x-42}" y="${up?95:183}" font-size="11">turnout ${e.turnout_percent_of_registered}%</text>`;});
+ const px=X(mx-1);
+ svg+=`<circle cx="${px}" cy="110" r="10" fill="#fff" stroke="#c0392b" stroke-width="4"><title>Present election: provisional, awaiting official data</title></circle>`
+ +`<text x="${px-30}" y="62" font-size="13" font-weight="700">Present</text><text x="${px-42}" y="80" font-size="11">provisional only</text>`;
+ el.innerHTML=svg+'</svg><p><small>Declared winners 2015–2023; present election is provisional until INEC declares.</small></p>';
+}
+function bayelsaViz(){
+ donut($('bayelsaDonut'),[{label:'Uploaded to IReV',value:2166},{label:'Not uploaded',value:78}]);
+ $('bayelsaLegend').innerHTML='<span style="background:#16794c"></span>Uploaded 2,166 (96.52%)<span style="background:#c0392b"></span>Not uploaded 78 · Verified accepted 0';
+ const lga=[['Southern Ijaw',466],['Yenagoa',427],['Ogbia',301],['Ekeremor',258],['Sagbama',244],['Nembe',228],['Brass',172],['Kolokuma/Opokuma',148]];
+ bars($('bayelsaLga'),lga.map(([label,value])=>({label,value})),466,' PUs');
+ donut($('bayelsaVotes'),[{label:'PDP',value:68818},{label:'LP',value:49975},{label:'APC',value:42572},{label:'NNPP',value:540},{label:'Other 14',value:3420}]);
+ bars($('bayelsaFunnel'),[{label:'Registered',value:100},{label:'Accredited',value:16.78},{label:'Votes cast',value:16.38},{label:'Valid votes',value:15.64}],100);
+}
+
 async function load(){
  const q=new URLSearchParams({office:$('office').value});
  if($('expected').value)q.set('expected_pus',$('expected').value);
@@ -155,6 +205,10 @@ async function load(){
  bars($('coverage'),[{label:'PU coverage',value:d.coverage_percent||0},
    {label:'Turnout (reporting)',value:a.turnout_percent_of_registered_reporting||0},
    {label:'Accreditation',value:a.accreditation_percent_of_registered_reporting||0}],100);
+ tileMap($('stateTileMap'),a.state_winners||{},d.candidates);
+ bars($('stateLeaderBars'),Object.entries(a.state_winners||{}).map(([s,w])=>({label:`${s} — ${w.party}`,value:w.share_percent||0})).sort((x,y)=>y.value-x.value),100);
+ gauge($('turnoutGauge'),a.turnout_percent_of_registered_reporting,'Turnout of registered voters in reporting PUs');
+ gauge($('puCoverageGauge'),d.coverage_percent,'Polling units reporting / expected');
  $('rows').innerHTML=d.candidates.map(c=>`<tr><td>${c.candidate}<td>${c.party}
   <td>${fmt(c.votes)}<td>${c.share_percent}%<td>${c.states_won_on_available_data||0}
   <td>${c.count_25_percent} states/FCT (need ${c.spread_needed}) ${c.spread_met_on_available_data?'✓':'—'}`).join('');
@@ -187,6 +241,10 @@ async function loadHistory(){
   <section class=card><h3>Change between elections</h3><div id=changeChart></div>
    <p><small>Register grew each cycle while votes cast fell.</small></p></section>
   <section class=card><h3>Winner votes as % of registered voters</h3><div id=winnerRegChart></div></section>
+  <section class=card><h3>Election timeline 2015 → present</h3><div id=timelineChart></div></section>
+  <section class=card><h3>Party comparison — share slope APC vs PDP vs others</h3><div id=partySlope></div></section>
+  <section class=card><h3>Turnout vs non-voters by election</h3><div id=turnoutStack></div></section>
+  <section class=card><h3>States won comparison</h3><div id=statesCompare></div></section>
   </div>`;
  for(const e of h.elections){
   html+=`<h3>${e.year} presidential — declared winner: ${e.winner} (${e.winner_party}),
@@ -233,6 +291,10 @@ async function loadHistory(){
  grouped($('changeChart'),t.changes_between_elections.map(c=>c.from_year+'→'+c.to_year),
    [{label:'Registered change (m)',values:t.changes_between_elections.map(c=>+(c.registered_change/1e6).toFixed(2))},
     {label:'Votes-cast change (m)',values:t.changes_between_elections.map(c=>+(c.votes_cast_change/1e6).toFixed(2))}],'m');
+ timeline($('timelineChart'),t?h:h);
+ line($('partySlope'),t.years,[{label:'APC',values:t.party_share_percent.APC},{label:'PDP',values:t.party_share_percent.PDP},{label:'LP (2023)',values:t.party_share_percent.LP},{label:'Others',values:t.party_share_percent['—']}]);
+ stacked100($('turnoutStack'),h.elections.map(e=>({label:e.year+' turnout',parts:[{label:'Voted (cast)',value:e.turnout_percent_of_registered},{label:'Did not vote',value:+(100-e.turnout_percent_of_registered).toFixed(2)}]})));
+ grouped($('statesCompare'),t.years,[{label:'APC states',values:[21,19,12]},{label:'PDP states',values:[15,17,12]},{label:'LP states+FCT',values:[null,null,12]}],' states');
  line($('winnerRegChart'),t.years,[{label:'Winner % of registered',values:t.winner_votes_percent_of_registered}]);
  for(const e of h.elections){
   bars(document.getElementById('bars'+e.year),
@@ -266,7 +328,6 @@ async function loadRaw(){
   <td><a href="${esc(r.sheet_url||r.source_url)}">official source</a></tr>`).join('');
 }
 load().catch(e=>{$('presentStatus').textContent='Present data unavailable: '+e.message;});
-loadRaw();
+loadRaw();bayelsaViz();
 loadHistory().catch(e=>{console.error(e);}); /* fallback table stays if charts fail */
 </script></html>
-<a href="https://github.com/sponsors/Paulakinpelu" target="_blank" rel="noopener" aria-label="Support Paul Akinpelu on GitHub Sponsors" style="position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;background:#ea4aaa;color:#fff;font:600 15px system-ui,Arial,sans-serif;text-decoration:none;padding:10px 18px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)">♥ Support</a>
